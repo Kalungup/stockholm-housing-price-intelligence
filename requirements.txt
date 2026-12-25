@@ -6,6 +6,7 @@ scikit-learn
 statsmodels
 fastapi[standard]
 streamlit
+requests
 mlflow
 pytest
 httpx
