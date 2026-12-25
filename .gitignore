@@ -26,3 +26,4 @@ artifacts/*
 # Operating system
 .DS_Store
 Thumbs.db
+artifacts/*.joblib
