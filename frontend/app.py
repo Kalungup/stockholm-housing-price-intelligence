@@ -1,10 +1,11 @@
 
 import streamlit as st
 import requests
+import pandas as pd
 
 
 # Application configuration
-API_URL = "http://127.0.0.1:8000/predict"
+API_URL = "http://127.0.0.1:8000/explain"
 
 st.set_page_config(
     page_title="Stockholm Housing Price Intelligence",
@@ -113,14 +114,63 @@ if submitted:
             result = response.json()
 
             predicted_price = result["predicted_price_sek"]
+            baseline = result["baseline_sek"]
+            contributions = result["contributions"]
 
-            st.success("Prediction completed!")
+            # Prediction result
+            st.success("Prediction and explanation completed!")
 
             st.metric(
                 label="Estimated Property Price",
                 value=f"{predicted_price:,.0f} SEK"
             )
 
+            # Explanation section
+            st.subheader("Why did the model predict this price?")
+
+            st.write(
+                "The following contributions show how each "
+                "transformed feature influences the prediction."
+            )
+
+            st.metric(
+                label="Model baseline (intercept)",
+                value=f"{baseline:,.0f} SEK"
+            )
+
+            # Convert contributions into a DataFrame
+            contribution_df = pd.DataFrame(contributions)
+
+            # Clean feature names for display
+            contribution_df["feature"] = (
+                contribution_df["feature"]
+                .str.replace(r"^[^_]+__", "", regex=True)
+            )
+
+            # Contribution table
+            st.write("### Individual feature contributions")
+
+            st.dataframe(
+                contribution_df,
+                use_container_width=True,
+                hide_index=True
+            )
+
+            # Contribution chart
+            st.write("### Contribution chart")
+
+            chart_data = contribution_df.set_index(
+                "feature"
+            )["contribution_sek"]
+
+            st.bar_chart(chart_data)
+
+            st.caption(
+                "Positive values increase the prediction relative "
+                "to the model baseline. Negative values decrease it."
+            )
+
+            # Submitted property information
             st.write("### Submitted property details")
 
             st.json(property_data)
@@ -142,3 +192,6 @@ if submitted:
 
     except requests.exceptions.RequestException as error:
         st.error(f"Request failed: {error}")
+
+    except (KeyError, ValueError) as error:
+        st.error(f"Unexpected API response: {error}")

@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 
 from src.models.predict import load_model
 from api.schemas import PropertyInput, PredictionResponse
+from src.explainability.explanations import explain_prediction
 
 
 @asynccontextmanager
@@ -62,3 +63,17 @@ def predict_property(
     return PredictionResponse(
         predicted_price_sek=round(float(prediction), 2)
     )
+
+@app.post("/explain")
+def explain_property(
+    property_data: PropertyInput,
+    request: Request
+):
+    model = request.app.state.model
+
+    explanation = explain_prediction(
+        model,
+        property_data.model_dump()
+    )
+
+    return explanation
